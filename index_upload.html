@@ -1,0 +1,1904 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Staff Document Verifier</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.9.0/dist/tabler-icons.min.css" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:      #ffffff;
+      --bg2:     #f7f7f5;
+      --bg3:     #f0f0ec;
+      --text:    #1a1a18;
+      --text2:   #5a5a56;
+      --text3:   #9a9a94;
+      --border:  rgba(0,0,0,0.10);
+      --border2: rgba(0,0,0,0.20);
+      --font:    -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      --radius:  8px;
+      --radius-lg: 12px;
+      --green:   #639922;
+      --green-lt:#EAF3DE;
+      --green-dk:#3B6D11;
+      --red:     #E24B4A;
+      --red-lt:  #FCEBEB;
+      --red-dk:  #A32D2D;
+      --amber:   #EF9F27;
+      --amber-lt:#FAEEDA;
+      --amber-dk:#854F0B;
+      --blue:    #378ADD;
+      --blue-lt: #EBF4FF;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg:      #1e1e1c;
+        --bg2:     #272725;
+        --bg3:     #2e2e2c;
+        --text:    #f0f0ec;
+        --text2:   #a0a09a;
+        --text3:   #606058;
+        --border:  rgba(255,255,255,0.09);
+        --border2: rgba(255,255,255,0.18);
+        --green-lt:#1e2d12;
+        --red-lt:  #2d1212;
+        --amber-lt:#2d2008;
+        --blue-lt: #112035;
+      }
+    }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg3);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* â”€â”€ Topbar â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+    .topbar {
+      background: var(--bg);
+      border-bottom: 0.5px solid var(--border);
+      padding: 0 24px;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: blur(8px);
+    }
+
+    .topbar-left { display: flex; align-items: center; gap: 10px; }
+
+    .topbar-icon {
+      width: 30px; height: 30px;
+      background: var(--blue);
+      border-radius: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+
+    .topbar-title { font-size: 14px; font-weight: 600; }
+    .topbar-sub   { font-size: 11px; color: var(--text3); margin-top: 1px; }
+
+    .topbar-right { display: flex; align-items: center; gap: 8px; }
+
+    .api-pill {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      color: var(--text2);
+      background: var(--bg2);
+      border: 0.5px solid var(--border);
+      border-radius: 99px;
+      padding: 4px 10px;
+    }
+
+    .dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--amber);
+      flex-shrink: 0;
+    }
+    .dot.ok  { background: var(--green); }
+    .dot.err { background: var(--red);   }
+
+    .icon-btn {
+      background: var(--bg);
+      border: 0.5px solid var(--border2);
+      border-radius: var(--radius);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 12px;
+      padding: 5px 11px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background 0.15s;
+    }
+    .icon-btn:hover { background: var(--bg2); }
+
+    /* â”€â”€ Container â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+    .container { max-width: 900px; margin: 0 auto; padding: 24px 16px 56px; }
+
+    /* â”€â”€ Progress card â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+    .progress-card {
+      background: var(--bg);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      margin-bottom: 20px;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      margin-bottom: 10px;
+    }
+
+    .progress-pct { font-weight: 600; }
+
+    .progress-track {
+      height: 5px;
+      background: var(--bg3);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--blue);
+      border-radius: 99px;
+      transition: width .4s ease, background .3s;
+      width: 0%;
+    }
+
+    .all-clear {
+      display: none;
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--green-dk);
+      align-items: center;
+      gap: 6px;
+    }
+
+    .all-clear.show { display: flex; }
+
+    /* â”€â”€ Doc grid â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+    .doc-grid { display: grid; gap: 10px; }
+
+    /* â”€â”€ Doc card â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+    .doc-card {
+      background: var(--bg);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      transition: border-color .2s, box-shadow .2s;
+    }
+
+    .doc-card:hover { box-shadow: 0 2px 12px rgba(0,0,0,.07); }
+
+    .doc-card.approved { border-color: var(--green); }
+    .doc-card.partial  { border-color: var(--amber); }
+    .doc-card.rejected { border-color: var(--red);   }
+
+    .doc-header {
+      padding: 13px 16px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      cursor: default;
+    }
+
+    .doc-icon {
+      width: 34px; height: 34px;
+      border-radius: 8px;
+      background: var(--bg2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .doc-card.approved .doc-icon { background: var(--green-lt); }
+    .doc-card.partial  .doc-icon { background: var(--amber-lt); }
+    .doc-card.rejected .doc-icon { background: var(--red-lt);   }
+
+    .doc-meta { flex: 1; min-width: 0; }
+
+    .doc-name-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .doc-name     { font-size: 14px; font-weight: 500; }
+    .doc-desc     { font-size: 12px; color: var(--text2); margin-top: 2px; }
+    .doc-validity { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+    /* â”€â”€ Badges â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+    .badge {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 9px;
+      border-radius: 99px;
+      white-space: nowrap;
+      border: 0.5px solid transparent;
+      letter-spacing: .2px;
+    }
+
+    .badge-pending   { background: var(--bg2);        color: var(--text3);   border-color: var(--border); }
+    .badge-uploading { background: var(--blue-lt);     color: var(--blue);    border-color: var(--blue); }
+    .badge-approved  { background: var(--green-lt);    color: var(--green-dk);border-color: var(--green); }
+    .badge-partial   { background: var(--amber-lt);    color: var(--amber-dk);border-color: var(--amber); }
+    .badge-rejected  { background: var(--red-lt);      color: var(--red-dk);  border-color: var(--red); }
+    .badge-error     { background: var(--red-lt);      color: var(--red-dk);  border-color: var(--red); }
+
+    /* â”€â”€ Upload button â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+    .upload-btn {
+      flex-shrink: 0;
+      padding: 6px 13px;
+      font-size: 12px;
+      font-family: var(--font);
+      font-weight: 500;
+      border: 0.5px solid var(--border2);
+      border-radius: var(--radius);
+      background: var(--bg);
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      transition: background .15s, border-color .15s;
+      white-space: nowrap;
+    }
+
+    .upload-btn:hover:not(:disabled) {
+      background: var(--bg2);
+      border-color: var(--blue);
+      color: var(--blue);
+    }
+
+    .upload-btn:disabled { opacity: .5; cursor: wait; }
+
+    /* â”€â”€ Doc body (checklist) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+    .doc-body {
+      padding: 0 16px 14px;
+      border-top: 0.5px solid var(--border);
+    }
+
+    .doc-body-inner { padding-top: 10px; }
+
+    .file-tag {
+      font-size: 11px;
+      color: var(--text2);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--bg2);
+      border: 0.5px solid var(--border);
+      border-radius: 99px;
+      padding: 2px 9px;
+      margin-bottom: 8px;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .check-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 3px 0;
+    }
+
+    .check-row i       { font-size: 14px; margin-top: 2px; flex-shrink: 0; }
+    .check-label       { font-size: 12.5px; line-height: 1.5; color: var(--text2); }
+    .check-label.done  { color: var(--text); }
+
+    .icon-pending { color: var(--text3); }
+    .icon-pass    { color: var(--green-dk); }
+    .icon-fail    { color: var(--red-dk); }
+    .icon-warn    { color: var(--amber-dk); }
+
+    .summary-note {
+      font-size: 11.5px;
+      color: var(--text2);
+      font-style: italic;
+      border-top: 0.5px solid var(--border);
+      padding-top: 8px;
+      margin-top: 8px;
+      line-height: 1.5;
+    }
+
+    .error-box {
+      font-size: 11.5px;
+      color: var(--red-dk);
+      background: var(--red-lt);
+      border-radius: 6px;
+      padding: 6px 10px;
+      margin-top: 8px;
+      line-height: 1.5;
+    }
+
+    /* â”€â”€ Spinner â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+    .spinner {
+      display: inline-block;
+      width: 12px; height: 12px;
+      border: 2px solid var(--blue);
+      border-top-color: transparent;
+      border-radius: 50%;
+      animation: spin .65s linear infinite;
+      flex-shrink: 0;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* â”€â”€ Info box â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+    .info-box {
+      background: var(--bg);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 14px 18px;
+      margin-top: 20px;
+    }
+
+    .info-box p {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text2);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .info-box ul {
+      padding-left: 16px;
+      font-size: 12px;
+      color: var(--text2);
+      line-height: 2;
+    }
+
+    /* â”€â”€ Reset banner â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .toolbar-title {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text2);
+    }
+
+    /* â”€â”€ Multi-file thumbnails â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+    .thumb-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    .thumb {
+      position: relative;
+      width: 52px; height: 52px;
+      border-radius: 6px;
+      overflow: hidden;
+      border: 0.5px solid var(--border2);
+      background: var(--bg2);
+      flex-shrink: 0;
+    }
+
+    .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    .thumb-pdf {
+      width: 100%; height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+    }
+
+    .thumb-pdf small {
+      font-size: 8px;
+      font-weight: 700;
+      color: var(--red-dk);
+      letter-spacing: .5px;
+    }
+
+    .thumb-rm {
+      position: absolute;
+      top: 1px; right: 1px;
+      width: 15px; height: 15px;
+      background: rgba(0,0,0,.6);
+      border: none;
+      border-radius: 50%;
+      color: #fff;
+      font-size: 9px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+
+    .thumb-rm:hover { background: var(--red); }
+
+    .add-file-btn {
+      width: 52px; height: 52px;
+      border-radius: 6px;
+      border: 1px dashed var(--border2);
+      background: none;
+      color: var(--text3);
+      font-size: 22px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: border-color .15s, color .15s;
+    }
+
+    .add-file-btn:hover { border-color: var(--blue); color: var(--blue); }
+
+    .files-label {
+      font-size: 11px;
+      color: var(--text2);
+      margin-bottom: 5px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* â”€â”€ Optional / conditional badges â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+    .badge-optional {
+      font-size: 9px;
+      font-weight: 600;
+      padding: 1px 7px;
+      border-radius: 99px;
+      background: var(--bg3);
+      color: var(--text3);
+      border: 0.5px solid var(--border);
+    }
+
+    .badge-conditional {
+      font-size: 9px;
+      font-weight: 600;
+      padding: 1px 7px;
+      border-radius: 99px;
+      background: var(--amber-lt);
+      color: var(--amber-dk);
+      border: 0.5px solid var(--amber);
+    }
+
+    /* â”€â”€ Section dividers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+    .section-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text3);
+      padding: 14px 2px 6px;
+      border-bottom: 0.5px solid var(--border);
+      margin-bottom: 4px;
+    }
+
+    /* â”€â”€ Responsive â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+    /* Tab bar */
+    .tab-bar {
+      display: flex;
+      gap: 3px;
+      margin-bottom: 16px;
+      background: var(--bg);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 3px;
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 7px 14px;
+      font-size: 12.5px;
+      font-weight: 500;
+      font-family: var(--font);
+      border: none;
+      border-radius: 9px;
+      background: none;
+      color: var(--text2);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background .15s, color .15s;
+    }
+    .tab-btn.active { background: var(--bg3); color: var(--text); font-weight: 600; }
+    .tab-btn:hover:not(.active) { background: var(--bg2); }
+    /* Bulk drop zone */
+    .bulk-drop {
+      border: 1.5px dashed var(--border2);
+      border-radius: var(--radius-lg);
+      padding: 52px 24px;
+      text-align: center;
+      background: var(--bg);
+      cursor: pointer;
+      transition: border-color .2s, background .2s;
+      margin-bottom: 14px;
+    }
+    .bulk-drop.drag-over { border-color: var(--blue); background: var(--blue-lt); }
+    .bulk-drop-icon  { font-size: 36px; color: var(--text3); margin-bottom: 10px; }
+    .bulk-drop-title { font-size: 15px; font-weight: 600; margin-bottom: 6px; }
+    .bulk-drop-sub   { font-size: 12px; color: var(--text3); line-height: 1.7; }
+    /* Bulk file thumbnails */
+    .bulk-file-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .bulk-file-item {
+      position: relative;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 0.5px solid var(--border2);
+      background: var(--bg2);
+      aspect-ratio: 3/4;
+      display: flex;
+      flex-direction: column;
+    }
+    .bulk-file-item img { flex: 1; width: 100%; object-fit: cover; display: block; }
+    .bulk-pdf-thumb {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      gap: 2px;
+    }
+    .bulk-pdf-thumb small { font-size: 8px; font-weight: 700; color: var(--red-dk); letter-spacing: .5px; }
+    .bulk-file-label {
+      font-size: 9px;
+      color: var(--text2);
+      padding: 3px 5px;
+      background: var(--bg);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .bulk-rm {
+      position: absolute;
+      top: 3px; right: 3px;
+      width: 16px; height: 16px;
+      background: rgba(0,0,0,.6);
+      border: none;
+      border-radius: 50%;
+      color: #fff;
+      font-size: 9px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+    .bulk-rm:hover { background: var(--red); }
+    /* Analyze button */
+    .analyze-btn {
+      width: 100%;
+      padding: 11px;
+      font-size: 13px;
+      font-weight: 600;
+      font-family: var(--font);
+      background: var(--blue);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: opacity .15s;
+    }
+    .analyze-btn:hover:not(:disabled) { opacity: .85; }
+    .analyze-btn:disabled { opacity: .5; cursor: wait; }
+    /* Bulk mode selector */
+    .bulk-mode { display: flex; gap: 8px; margin-bottom: 12px; }
+    .bulk-mode-opt {
+      flex: 1;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 10px 12px;
+      border: 0.5px solid var(--border2);
+      border-radius: var(--radius);
+      background: var(--bg);
+      cursor: pointer;
+      transition: border-color .15s, background .15s;
+    }
+    .bulk-mode-opt:hover { background: var(--bg2); }
+    .bulk-mode-opt:has(input:checked) { border-color: var(--blue); background: var(--blue-lt); }
+    .bulk-mode-opt input { margin-top: 2px; accent-color: var(--blue); flex-shrink: 0; }
+    .bulk-mode-opt span { display: flex; flex-direction: column; gap: 2px; }
+    .bulk-mode-opt strong { font-size: 12.5px; font-weight: 600; color: var(--text); }
+    .bulk-mode-opt small { font-size: 11px; color: var(--text3); line-height: 1.4; }
+    /* Bulk progress box */
+    .bulk-progress-box {
+      background: var(--bg);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 36px 24px;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+    .bulk-progress-title {
+      font-size: 14px;
+      font-weight: 500;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+    .bulk-progress-sub { font-size: 12px; color: var(--text3); margin-top: 10px; }
+    /* Bulk summary card */
+    .bulk-summary-card {
+      background: var(--bg);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px 22px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .bulk-sum-big { font-size: 34px; font-weight: 700; line-height: 1; }
+    .bulk-sum-sub { font-size: 12px; color: var(--text2); margin-top: 3px; }
+
+    @media (max-width: 600px) {
+      .topbar { padding: 0 14px; }
+      .container { padding: 16px 12px 48px; }
+      .doc-header { padding: 11px 12px; }
+      .doc-body { padding: 0 12px 12px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="topbar-icon"><i class="ti ti-clipboard-heart"></i></div>
+    <div>
+      <div class="topbar-title">Document Verifier</div>
+      <div class="topbar-sub">Nursing &amp; Medical Staff Onboarding · OpenRouter AI</div>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <div class="api-pill">
+      <div class="dot" id="apiDot"></div>
+      <span id="apiLabel">Connecting…</span>
+    </div>
+    <button class="icon-btn" onclick="resetAll()">
+      <i class="ti ti-refresh"></i> Reset
+    </button>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- Tab bar -->
+  <div class="tab-bar">
+    <button class="tab-btn active" data-tab="per-doc" onclick="switchTab('per-doc')">
+      <i class="ti ti-layout-list"></i> Per Document
+    </button>
+    <button class="tab-btn" data-tab="bulk" onclick="switchTab('bulk')">
+      <i class="ti ti-cloud-upload"></i> Bulk Upload
+    </button>
+  </div>
+
+  <!-- Tab 1: Per Document -->
+  <div id="tab-per-doc">
+
+  <!-- Progress -->
+  <div class="progress-card">
+    <div class="progress-meta">
+      <span style="color:var(--text2)">
+        <strong id="approvedCount" style="color:var(--text)">0</strong>
+        of <span id="totalCount">18</span> documents verified
+      </span>
+      <span class="progress-pct" id="pctLabel">0%</span>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+    <div class="all-clear" id="allClear">
+      <i class="ti ti-circle-check"></i>
+      All documents verified — staff member is cleared for onboarding.
+    </div>
+  </div>
+
+  <!-- Toolbar -->
+  <div class="toolbar">
+    <span class="toolbar-title">Required Documents</span>
+  </div>
+
+  <!-- Document cards -->
+  <div class="doc-grid" id="docGrid"></div>
+
+  <!-- Notes -->
+  <div class="info-box">
+    <p><i class="ti ti-info-circle"></i> Additional documents requiring manual review</p>
+    <ul>
+      <li>2 References + 2 Employment Verifications</li>
+      <li>Initial Paraprofessional Competency, HHA/PCA Application, W-4 — all must be signed</li>
+      <li>DOH 102 (wet signed)</li>
+      <li>Direct Deposit Form / VOID Check (non-mandatory)</li>
+      <li>If SS Card says "VALID FOR WORK ONLY WITH DHS AUTHORIZATION" â†’ Employment Authorization (front + back) required</li>
+      <li>US Passport holders â†’ back of SS card &amp; signature not required</li>
+    </ul>
+  </div>
+
+
+  </div><!-- /tab-per-doc -->
+
+  <!-- Tab 2: Bulk Upload -->
+  <div id="tab-bulk" style="display:none">
+
+    <!-- Phase: Upload -->
+    <div id="bulkUploadArea">
+      <div class="bulk-drop" id="bulkDrop"
+           onclick="document.getElementById('bulkFileInput').click()"
+           ondragover="event.preventDefault(); this.classList.add('drag-over')"
+           ondragleave="this.classList.remove('drag-over')"
+           ondrop="this.classList.remove('drag-over'); handleBulkDrop(event)">
+        <div class="bulk-drop-icon"><i class="ti ti-cloud-upload"></i></div>
+        <div class="bulk-drop-title">Drop all your documents here</div>
+        <div class="bulk-drop-sub">
+          No need to sort &mdash; AI identifies each file, then verifies one by one<br>
+          PDF &middot; JPG &middot; PNG &nbsp;&middot;&nbsp; Up to 20&nbsp;MB per file
+        </div>
+      </div>
+      <input type="file" id="bulkFileInput" multiple accept=".png,.jpg,.jpeg,.pdf"
+             style="display:none" onchange="handleBulkFileSelect(this)">
+
+      <div class="bulk-file-grid" id="bulkFileGrid"></div>
+
+      <div class="bulk-mode" id="bulkModeSelector" style="display:none">
+        <label class="bulk-mode-opt">
+          <input type="radio" name="bulkMode" value="once" checked>
+          <span><strong>Report at end</strong><small>Processes one by one, shows full report when done</small></span>
+        </label>
+        <label class="bulk-mode-opt">
+          <input type="radio" name="bulkMode" value="live">
+          <span><strong>Live, one by one</strong><small>Watch each document update as it&rsquo;s checked</small></span>
+        </label>
+      </div>
+
+      <button class="analyze-btn" id="analyzeBtn" style="display:none" onclick="startBulkAnalysis()">
+        <i class="ti ti-sparkles"></i>
+        <span id="analyzeBtnLabel">Identify &amp; Verify All Documents</span>
+      </button>
+    </div>
+
+    <!-- Phase: Classifying -->
+    <div class="bulk-progress-box" id="bulkClassifyingBox" style="display:none">
+      <div class="bulk-progress-title">
+        <span class="spinner" style="width:16px;height:16px;border-width:2.5px;"></span>
+        Analyzing all documents&hellip;
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="bulkClassifyFill" style="width:0%;transition:width 8s linear"></div>
+      </div>
+      <div class="bulk-progress-sub">Identifying each file, then verifying every document one by one.<br>This can take a minute or two for many files &mdash; please keep this tab open.</div>
+    </div>
+
+    <!-- Phase: Verify + Results (cards update in real time) -->
+    <div id="bulkVerifyArea" style="display:none">
+
+      <div class="bulk-summary-card" id="bulkSummaryCard"></div>
+
+      <!-- Per-document verification progress bar -->
+      <div class="progress-card" id="bulkVerifyProgressCard">
+        <div class="progress-meta">
+          <span style="color:var(--text2);font-size:13px;" id="bulkVerifyLabel">Starting verification&hellip;</span>
+          <span class="progress-pct" id="bulkVerifyPct">0%</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="bulkVerifyFill" style="width:0%"></div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <span class="toolbar-title">Verification Report</span>
+        <button class="icon-btn" onclick="resetBulk()">
+          <i class="ti ti-refresh"></i> Upload Again
+        </button>
+      </div>
+
+      <div class="doc-grid" id="bulkDocGrid"></div>
+      <div id="bulkUnclassified"></div>
+
+    </div><!-- /bulkVerifyArea -->
+
+  </div><!-- /tab-bulk -->
+
+</div>
+
+<script>
+/* â”€â”€ Document definitions â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+// section: visual grouping label shown above cards
+const DOCS = [
+  // â”€â”€ Core Medical â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  { _section: "Medical & Health Records" },
+  {
+    id: "physical_exam",
+    label: "Physical Examination Report",
+    icon: "ti-stethoscope",
+    desc: "Annual Employee Physical Health Statement",
+    validity: "Valid for 1 year from exam date",
+    checks: [
+      { key: "tb_questionnaire",      label: "TB Screening Questionnaire present",        type: "found" },
+      { key: "habituation_statement", label: "Free of Habituation Statement",             type: "found" },
+      { key: "physician_signature",   label: "Physician signature present",               type: "found" },
+      { key: "sign_stamp_date",       label: "Sign, Stamp & Date — within 1 year",        type: "found" },
+    ]
+  },
+  {
+    id: "quantiferon_tb",
+    label: "QuantiFERON TB Test",
+    icon: "ti-virus",
+    desc: "TB Gold blood test result",
+    validity: "Negative = good to go  ·  Positive = flag for review",
+    checks: [
+      { key: "result",        label: "Test result identified",                 type: "fn", fn: v => v !== "Unknown" && !!v },
+      { key: "overall_valid", label: "Negative (good to go) — Positive flagged", type: "bool" },
+    ]
+  },
+  {
+    id: "mmr",
+    label: "MMR Immunity Test",
+    icon: "ti-droplet",
+    desc: "Measles, Mumps, Rubella immunity titer",
+    validity: "Valid for 10 years",
+    checks: [
+      { key: "rubella",          label: "Rubella > 0.99  (Immune)",            type: "fn", fn: v => v?.passed === true },
+      { key: "measles_rubeola",  label: "Measles / Rubeola > 16.4  (Immune)",  type: "fn", fn: v => v?.passed === true },
+      { key: "mumps",            label: "Mumps > 11.5  (Immune)",              type: "fn", fn: v => v?.passed === true },
+      { key: "within_ten_years", label: "Test date within 10 years",           type: "bool" },
+    ]
+  },
+  {
+    id: "sure_registry",
+    label: "Sure Registry Check",
+    icon: "ti-shield-check",
+    desc: "Background registry clearance document",
+    validity: "Document + name required (status not required)",
+    checks: [
+      { key: "is_sure_registry", label: "Sure Registry document confirmed", type: "bool" },
+      { key: "name_visible",     label: "Staff name visible",               type: "bool" },
+    ]
+  },
+  // â”€â”€ Identity & Work Authorization â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  { _section: "Identity & Work Authorization" },
+  {
+    id: "proof_of_identity",
+    label: "Proof of Identity",
+    icon: "ti-id",
+    desc: "Government-issued photo ID — front & back required",
+    validity: "Must not be expired",
+    multiFile: true,
+    checks: [
+      { key: "is_government_issued", label: "Government-issued photo ID", type: "bool" },
+      { key: "front_present",        label: "Front side present",         type: "bool" },
+      { key: "back_present",         label: "Back side present",          type: "bool" },
+      { key: "name_visible",         label: "Name clearly visible",       type: "bool" },
+      { key: "is_expired",           label: "ID is not expired",          type: "invert" },
+    ]
+  },
+  {
+    id: "social_security",
+    label: "Social Security Card",
+    icon: "ti-lock",
+    desc: "Front + Back · Signed",
+    validity: "Signed; back required unless US Passport provided",
+    checks: [
+      { key: "is_social_security_card",    label: "Social Security Card confirmed", type: "bool" },
+      { key: "front_present",              label: "Front side present",             type: "bool" },
+      { key: "signed",                     label: "Card is signed",                 type: "bool" },
+      { key: "dhs_authorization_required", label: "No DHS auth restriction",        type: "invert" },
+    ]
+  },
+  {
+    id: "employment_authorization",
+    label: "Employment Authorization (EAD)",
+    icon: "ti-credit-card",
+    desc: "EAD Card (Form I-766) — front & back",
+    validity: "Required if SS Card shows DHS restriction",
+    badge: "conditional",
+    multiFile: true,
+    checks: [
+      { key: "is_ead_card",         label: "EAD card confirmed",          type: "bool" },
+      { key: "front_present",       label: "Front side present",          type: "bool" },
+      { key: "back_present",        label: "Back side present",           type: "bool" },
+      { key: "name_visible",        label: "Name visible",                type: "bool" },
+      { key: "is_expired",          label: "Card not expired",            type: "invert" },
+      { key: "is_government_issued",label: "Government issued (USCIS)",   type: "bool" },
+    ]
+  },
+  {
+    id: "us_passport",
+    label: "US Passport",
+    icon: "ti-world",
+    desc: "Passport Book or Card",
+    validity: "Valid alternative to some identity documents",
+    badge: "conditional",
+    checks: [
+      { key: "is_us_passport",  label: "US Passport confirmed",    type: "bool" },
+      { key: "name_visible",    label: "Name visible",             type: "bool" },
+      { key: "photo_present",   label: "Photo present",            type: "bool" },
+      { key: "is_expired",      label: "Not expired",              type: "invert" },
+    ]
+  },
+  // â”€â”€ Onboarding Forms â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  { _section: "Onboarding & HR Forms" },
+  {
+    id: "doh_102",
+    label: "DOH-102 Form",
+    icon: "ti-writing",
+    desc: "NY State Health Care Worker Acknowledgment (wet signed)",
+    validity: "Must be wet signed — no typed or digital signatures",
+    checks: [
+      { key: "is_doh_102",          label: "DOH-102 form confirmed",           type: "bool" },
+      { key: "first_name_present",  label: "First name present",               type: "bool" },
+      { key: "last_name_present",   label: "Last name present",                type: "bool" },
+      { key: "applicant_signature", label: "Applicant signature (wet signed)", type: "bool" },
+    ]
+  },
+  {
+    id: "i9",
+    label: "I-9 Form",
+    icon: "ti-file-text",
+    desc: "Employment Eligibility Verification — Section 1 only",
+    validity: "Employee name and signature required (Section 2 not required)",
+    checks: [
+      { key: "is_i9_form",            label: "I-9 form confirmed",          type: "bool" },
+      { key: "employee_name_present", label: "Employee name present",       type: "bool" },
+      { key: "employee_signed",       label: "Employee signed (Section 1)", type: "bool" },
+    ]
+  },
+  {
+    id: "w4",
+    label: "W-4 Form",
+    icon: "ti-receipt-tax",
+    desc: "Employee's Withholding Certificate (IRS)",
+    validity: "Name and signature required",
+    checks: [
+      { key: "is_w4_form",      label: "W-4 form confirmed",    type: "bool" },
+      { key: "name_present",    label: "Employee name present", type: "bool" },
+      { key: "employee_signed", label: "Employee signed",       type: "bool" },
+    ]
+  },
+  {
+    id: "hha_pca_application",
+    label: "HHA / PCA Application",
+    icon: "ti-forms",
+    desc: "Job application form — must be signed",
+    validity: "Signature and completion required",
+    checks: [
+      { key: "is_application_form",    label: "Application form confirmed", type: "bool" },
+      { key: "applicant_name_present", label: "Applicant name present",     type: "bool" },
+      { key: "applicant_signed",       label: "Applicant signed",           type: "bool" },
+      { key: "date_present",           label: "Date present",               type: "bool" },
+    ]
+  },
+  {
+    id: "hha_pca_certificate",
+    label: "HHA / PCA Certificate",
+    icon: "ti-certificate",
+    desc: "HHA, PCA, or both — name required",
+    validity: "Must be an HHA/PCA certificate with the name visible",
+    checks: [
+      { key: "is_hha_or_pca", label: "HHA or PCA certificate confirmed", type: "bool" },
+      { key: "name_visible",  label: "Name on certificate",              type: "bool" },
+    ]
+  },
+  {
+    id: "paraprofessional_competency",
+    label: "Paraprofessional Competency",
+    icon: "ti-checklist",
+    desc: "Initial skills evaluation — must be signed",
+    validity: "Employee and supervisor signatures required",
+    checks: [
+      { key: "is_competency_form",  label: "Competency form confirmed",   type: "bool" },
+      { key: "name_present",        label: "Employee name present",       type: "bool" },
+      { key: "employee_signed",     label: "Employee signed",             type: "bool" },
+      { key: "supervisor_signed",   label: "Supervisor signed",           type: "bool" },
+      { key: "sections_filled",     label: "Competency sections filled",  type: "bool" },
+    ]
+  },
+  {
+    id: "orientation",
+    label: "Orientation Document",
+    icon: "ti-book",
+    desc: "Onboarding orientation completion",
+    validity: "Caregiver name, signature, date & instructor signature required",
+    checks: [
+      { key: "is_orientation_doc",     label: "Orientation document confirmed", type: "bool" },
+      { key: "caregiver_name_present", label: "Caregiver name present",         type: "bool" },
+      { key: "caregiver_signed",       label: "Caregiver signed",               type: "bool" },
+      { key: "date_present",           label: "Date present",                   type: "bool" },
+      { key: "instructor_signed",      label: "Instructor / trainer signed",    type: "bool" },
+    ]
+  },
+  // â”€â”€ References & Employment â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  { _section: "References & Employment History" },
+  {
+    id: "reference_letter",
+    label: "Reference Letter 1",
+    icon: "ti-user-check",
+    desc: "Professional or character reference",
+    validity: "Signed, dated, with contact information",
+    multiFile: false,
+    checks: [
+      { key: "is_reference_letter",  label: "Reference letter confirmed",     type: "bool" },
+      { key: "writer_name_present",  label: "Reference writer name present",  type: "bool" },
+      { key: "contact_info_present", label: "Contact information present",    type: "bool" },
+      { key: "is_signed",            label: "Signed by reference writer",     type: "bool" },
+      { key: "date_present",         label: "Date present",                   type: "bool" },
+    ]
+  },
+  {
+    id: "reference_letter_2",
+    label: "Reference Letter 2",
+    icon: "ti-user-check",
+    desc: "Second professional or character reference",
+    validity: "Signed, dated, with contact information",
+    promptId: "reference_letter",
+    checks: [
+      { key: "is_reference_letter",  label: "Reference letter confirmed",     type: "bool" },
+      { key: "writer_name_present",  label: "Reference writer name present",  type: "bool" },
+      { key: "contact_info_present", label: "Contact information present",    type: "bool" },
+      { key: "is_signed",            label: "Signed by reference writer",     type: "bool" },
+      { key: "date_present",         label: "Date present",                   type: "bool" },
+    ]
+  },
+  {
+    id: "employment_verification",
+    label: "Employment Verification 1",
+    icon: "ti-building",
+    desc: "Letter from previous or current employer",
+    validity: "Signed/stamped, employer contact info required",
+    checks: [
+      { key: "is_employment_verification", label: "Employment verification letter", type: "bool" },
+      { key: "employee_name_present",      label: "Employee name present",          type: "bool" },
+      { key: "employer_name_present",      label: "Employer name present",          type: "bool" },
+      { key: "employment_dates_present",   label: "Dates of employment present",    type: "bool" },
+      { key: "signed_or_stamped",          label: "Signed or stamped by employer",  type: "bool" },
+    ]
+  },
+  {
+    id: "employment_verification_2",
+    label: "Employment Verification 2",
+    icon: "ti-building",
+    desc: "Second employer verification letter",
+    validity: "Signed/stamped, employer contact info required",
+    promptId: "employment_verification",
+    checks: [
+      { key: "is_employment_verification", label: "Employment verification letter", type: "bool" },
+      { key: "employee_name_present",      label: "Employee name present",          type: "bool" },
+      { key: "employer_name_present",      label: "Employer name present",          type: "bool" },
+      { key: "employment_dates_present",   label: "Dates of employment present",    type: "bool" },
+      { key: "signed_or_stamped",          label: "Signed or stamped by employer",  type: "bool" },
+    ]
+  },
+  // â”€â”€ Financial â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  { _section: "Financial Documents" },
+  {
+    id: "direct_deposit",
+    label: "Direct Deposit / VOID Check",
+    icon: "ti-building-bank",
+    desc: "Bank account details for payroll",
+    validity: "Non-mandatory — but recommended",
+    badge: "optional",
+    checks: [
+      { key: "routing_number_present", label: "Routing number present",       type: "bool" },
+      { key: "account_number_present", label: "Account number present",       type: "bool" },
+      { key: "signed_or_voided",       label: "Signed (form) or VOID (check)",type: "bool" },
+    ]
+  },
+];
+
+/* â”€â”€ State â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+const state = {};
+DOCS.forEach(d => {
+  if (!d._section) state[d.id] = { status: "pending", files: [] };
+});
+
+const REAL_DOCS = DOCS.filter(d => !d._section);
+
+/* â”€â”€ Evaluate a single check â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+function getPassed(result, check) {
+  if (!result) return null;
+  const v = result[check.key];
+  if (v === undefined || v === null) return null;
+  if (check.type === "fn")     return check.fn(v);
+  if (check.type === "invert") return v === false;
+  if (check.type === "found")  return typeof v === "object" ? (v.found === true) : !!v;
+  if (check.type === "bool")   return v === true;
+  return null;
+}
+
+/* â”€â”€ Card status â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+function cardStatus(id) {
+  const s = state[id];
+  if (s.status === "pending")   return "pending";
+  if (s.status === "uploading") return "uploading";
+  if (s.status === "error")     return "error";
+  const doc    = REAL_DOCS.find(d => d.id === id);
+  const failed = doc.checks.filter(c => getPassed(s.result, c) === false).length;
+  const passed = doc.checks.filter(c => getPassed(s.result, c) === true).length;
+  if (failed === 0 && passed === doc.checks.length) return "approved";
+  if (failed > 0 && passed > 0) return "partial";
+  if (failed > 0) return "rejected";
+  return "partial";
+}
+
+const BADGE_LABEL = {
+  pending:   "Pending",
+  uploading: "Analyzing…",
+  approved:  "Approved",
+  partial:   "Needs Review",
+  rejected:  "Issues Found",
+  error:     "Error",
+};
+
+/* â”€â”€ Render â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+function renderGrid() {
+  let html = "";
+
+  DOCS.forEach(doc => {
+    // Section header
+    if (doc._section) {
+      html += `<div class="section-label">${escHtml(doc._section)}</div>`;
+      return;
+    }
+
+    const s  = state[doc.id];
+    const cs = cardStatus(doc.id);
+
+    /* thumbnail strip */
+    let thumbsHtml = "";
+    if (s.files && s.files.length > 0) {
+      const thumbItems = s.files.map((f, i) => {
+        const preview = f.dataUrl
+          ? `<img src="${f.dataUrl}" alt="${escHtml(f.name)}">`
+          : `<div class="thumb-pdf"><i class="ti ti-file-type-pdf" style="font-size:22px;"></i><small>PDF</small></div>`;
+        return `<div class="thumb">
+          ${preview}
+          <button class="thumb-rm" onclick="removeFile('${doc.id}',${i})" title="Remove">×</button>
+        </div>`;
+      }).join("");
+
+      const addMore = doc.multiFile !== false
+        ? `<button class="add-file-btn" onclick="triggerUpload('${doc.id}')" title="Add file">+</button>`
+        : "";
+
+      thumbsHtml = `
+        <div class="files-label">
+          <i class="ti ti-paperclip" style="font-size:12px;"></i>
+          ${s.files.length} file${s.files.length > 1 ? "s" : ""} selected
+        </div>
+        <div class="thumb-grid">${thumbItems}${addMore}</div>`;
+    }
+
+    /* checklist rows */
+    const rows = doc.checks.map(c => {
+      const passed = (s.status === "pending") ? null : getPassed(s.result, c);
+      let iconClass, iconColor;
+      if      (passed === null)  { iconClass = "ti-circle-dashed"; iconColor = "var(--text3)"; }
+      else if (passed === true)  { iconClass = "ti-circle-check";  iconColor = "var(--green-dk)"; }
+      else                       { iconClass = "ti-circle-x";      iconColor = "var(--red-dk)"; }
+
+      let extra = "";
+      if (passed !== null && s.result) {
+        const raw = s.result[c.key];
+        if (typeof raw === "object" && raw?.value !== undefined) {
+          extra = ` <span style="color:var(--text3);font-size:11px;">(${raw.value})</span>`;
+        } else if (typeof raw === "string" && raw && raw !== "true" && raw !== "false") {
+          extra = ` <span style="color:var(--text3);font-size:11px;">${escHtml(raw)}</span>`;
+        }
+      }
+
+      const labelColor = passed === null ? "var(--text3)" : "var(--text)";
+      return `<div class="check-row">
+        <i class="ti ${iconClass}" style="color:${iconColor};font-size:14px;margin-top:2px;flex-shrink:0;"></i>
+        <span class="check-label" style="color:${labelColor};">${escHtml(c.label)}${extra}</span>
+      </div>`;
+    }).join("");
+
+    const errorBox = s.error
+      ? `<div class="error-box"><i class="ti ti-alert-circle" style="font-size:12px;vertical-align:-2px;"></i> ${escHtml(s.error)}</div>`
+      : "";
+    const summary = (s.result?.summary && !s.error)
+      ? `<div class="summary-note">${escHtml(s.result.summary)}</div>`
+      : "";
+
+    /* upload button */
+    const btnInner = s.status === "uploading"
+      ? `<span class="spinner"></span> Analyzing…`
+      : `<i class="ti ti-upload" style="font-size:12px;"></i> ${s.files?.length ? "Replace" : "Upload"}`;
+
+    /* extra badges */
+    const extraBadge = doc.badge === "optional"
+      ? `<span class="badge-optional">Optional</span>`
+      : doc.badge === "conditional"
+      ? `<span class="badge-conditional">Conditional</span>`
+      : "";
+
+    const multiAttr = doc.multiFile !== false ? 'multiple' : '';
+
+    html += `
+      <div class="doc-card ${cs}" id="card-${doc.id}">
+        <div class="doc-header">
+          <div class="doc-icon"><i class="ti ${doc.icon}"></i></div>
+          <div class="doc-meta">
+            <div class="doc-name-row">
+              <span class="doc-name">${escHtml(doc.label)}</span>
+              <span class="badge badge-${cs}">${BADGE_LABEL[cs]}</span>
+              ${extraBadge}
+            </div>
+            <div class="doc-desc">${escHtml(doc.desc)}</div>
+            <div class="doc-validity">${escHtml(doc.validity)}</div>
+          </div>
+          <button class="upload-btn" onclick="triggerUpload('${doc.id}')"
+            ${s.status === "uploading" ? "disabled" : ""}>
+            ${btnInner}
+          </button>
+          <input type="file" id="file-${doc.id}" accept=".png,.jpg,.jpeg,.pdf"
+            ${multiAttr} style="display:none;"
+            onchange="handleFiles('${doc.id}',this)" />
+        </div>
+        <div class="doc-body">
+          <div class="doc-body-inner">
+            ${thumbsHtml}${rows}${errorBox}${summary}
+          </div>
+        </div>
+      </div>`;
+  });
+
+  document.getElementById("docGrid").innerHTML = html;
+  updateProgress();
+}
+
+/* â”€â”€ Progress â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+function updateProgress() {
+  const total    = REAL_DOCS.filter(d => d.badge !== "optional" && d.badge !== "conditional").length;
+  const approved = REAL_DOCS.filter(d => cardStatus(d.id) === "approved").length;
+  const pct      = Math.round((approved / total) * 100);
+
+  document.getElementById("approvedCount").textContent = approved;
+  document.getElementById("totalCount").textContent    = total;
+  document.getElementById("pctLabel").textContent      = pct + "%";
+  document.getElementById("pctLabel").style.color      = pct === 100 ? "var(--green-dk)" : "var(--text2)";
+
+  const fill = document.getElementById("progressFill");
+  fill.style.width      = pct + "%";
+  fill.style.background = pct === 100 ? "var(--green)" : "var(--blue)";
+  document.getElementById("allClear").classList.toggle("show", pct === 100);
+}
+
+/* â”€â”€ File handling â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+function triggerUpload(id) {
+  document.getElementById("file-" + id)?.click();
+}
+
+function removeFile(id, index) {
+  state[id].files.splice(index, 1);
+  if (state[id].files.length === 0) {
+    state[id] = { status: "pending", files: [] };
+  }
+  renderGrid();
+}
+
+async function handleFiles(id, input) {
+  const newFiles = Array.from(input.files);
+  if (!newFiles.length) return;
+
+  // Accumulate files (for multi-file docs) or replace (for single)
+  const doc = REAL_DOCS.find(d => d.id === id);
+  const existing = (doc.multiFile !== false) ? (state[id].files || []) : [];
+
+  // Build preview data URLs
+  const fileEntries = await Promise.all(newFiles.map(f => new Promise(resolve => {
+    if (f.type.startsWith("image/")) {
+      const reader = new FileReader();
+      reader.onload = e => resolve({ file: f, name: f.name, dataUrl: e.target.result });
+      reader.readAsDataURL(f);
+    } else {
+      resolve({ file: f, name: f.name, dataUrl: null });
+    }
+  })));
+
+  state[id].files = [...existing, ...fileEntries];
+  state[id].status = "pending";
+  state[id].result = null;
+  state[id].error  = null;
+
+  // Reset input so same file can be re-added
+  input.value = "";
+  renderGrid();
+}
+
+/* â”€â”€ Submit / verify â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+async function submitCard(id) {
+  const s = state[id];
+  if (!s.files?.length) return;
+
+  const doc = REAL_DOCS.find(d => d.id === id);
+  const promptId = doc.promptId || doc.id;  // some cards reuse another prompt
+
+  state[id] = { ...state[id], status: "uploading" };
+  renderGrid();
+
+  const fd = new FormData();
+  fd.append("doc_type", promptId);
+  s.files.forEach(entry => fd.append("files[]", entry.file));
+
+  try {
+    const res  = await fetch("/api/verify", { method: "POST", body: fd });
+    const data = await res.json();
+    if (!res.ok || data.error) {
+      state[id] = { ...state[id], status: "error", error: data.error || "Server error" };
+    } else {
+      state[id] = { ...state[id], status: "done", result: data.result };
+    }
+  } catch (e) {
+    state[id] = {
+      ...state[id],
+      status: "error",
+      error: "Cannot reach server. Make sure the Flask server is running.",
+    };
+  }
+
+  renderGrid();
+}
+
+/* â”€â”€ Override upload btn to submit after file select â”€â”€â”€â”€â”€â”€â”€ */
+// We patch triggerUpload: after files are chosen, auto-submit
+const _origHandleFiles = handleFiles;
+window.handleFiles = async function(id, input) {
+  await _origHandleFiles(id, input);
+  await submitCard(id);
+};
+
+/* â”€â”€ Reset â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+function resetAll() {
+  if (!confirm("Clear all uploaded documents and results?")) return;
+  REAL_DOCS.forEach(d => { state[d.id] = { status: "pending", files: [] }; });
+  renderGrid();
+}
+
+/* â”€â”€ API status â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+async function checkApi() {
+  const dot   = document.getElementById("apiDot");
+  const label = document.getElementById("apiLabel");
+  try {
+    const d = await (await fetch("/api/health", { signal: AbortSignal.timeout(5000) })).json();
+    if (d.openrouter_configured) {
+      dot.className   = "dot ok";
+      label.textContent = "OpenRouter ready";
+    } else {
+      dot.className   = "dot err";
+      label.textContent = "API key missing";
+    }
+  } catch {
+    dot.className   = "dot err";
+    label.textContent = "Server offline";
+  }
+}
+
+/* â”€â”€ Util â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+function escHtml(s) {
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+
+/* â”€â”€ Init â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+renderGrid();
+checkApi();
+
+
+/* -- Tab switching ---------------------------------------------------------- */
+function switchTab(name) {
+  ['per-doc', 'bulk'].forEach(function(t) {
+    document.getElementById('tab-' + t).style.display = t === name ? '' : 'none';
+  });
+  document.querySelectorAll('.tab-btn').forEach(function(b) {
+    b.classList.toggle('active', b.dataset.tab === name);
+  });
+}
+
+/* -- Bulk state ------------------------------------------------------------- */
+var bulkFiles       = [];  // {file, name, dataUrl}
+var bulkClasses     = [];  // [{name, doc_type, confidence}] from /api/bulk-classify
+var bulkResultsData = {};  // {doc_id: result} filled one by one
+var bulkTasks       = [];  // [{slotId, promptType, files, label}]
+
+/* -- Phase management ------------------------------------------------------- */
+function showBulkPhase(phase) {
+  var upload   = document.getElementById('bulkUploadArea');
+  var classbox = document.getElementById('bulkClassifyingBox');
+  var verify   = document.getElementById('bulkVerifyArea');
+  if (upload)   upload.style.display   = phase === 'upload'   ? '' : 'none';
+  if (classbox) classbox.style.display = phase === 'classify' ? '' : 'none';
+  if (verify)   verify.style.display   = (phase === 'verify' || phase === 'done') ? '' : 'none';
+}
+
+/* -- File selection & drop -------------------------------------------------- */
+function handleBulkDrop(e) {
+  e.preventDefault();
+  addBulkFiles(Array.from(e.dataTransfer.files));
+}
+
+function handleBulkFileSelect(input) {
+  addBulkFiles(Array.from(input.files));
+  input.value = '';
+}
+
+function addBulkFiles(files) {
+  var promises = files.map(function(f) {
+    return new Promise(function(resolve) {
+      if (f.type.startsWith('image/')) {
+        var reader = new FileReader();
+        reader.onload = function(ev) { resolve({ file: f, name: f.name, dataUrl: ev.target.result }); };
+        reader.readAsDataURL(f);
+      } else {
+        resolve({ file: f, name: f.name, dataUrl: null });
+      }
+    });
+  });
+  Promise.all(promises).then(function(entries) {
+    bulkFiles = bulkFiles.concat(entries);
+    renderBulkFileGrid();
+  });
+}
+
+function removeBulkFile(i) {
+  bulkFiles.splice(i, 1);
+  renderBulkFileGrid();
+}
+
+function renderBulkFileGrid() {
+  var grid = document.getElementById('bulkFileGrid');
+  var btn  = document.getElementById('analyzeBtn');
+  var lbl  = document.getElementById('analyzeBtnLabel');
+  var mode = document.getElementById('bulkModeSelector');
+  if (!bulkFiles.length) {
+    if (grid) grid.innerHTML = '';
+    if (btn)  btn.style.display = 'none';
+    if (mode) mode.style.display = 'none';
+    return;
+  }
+  if (mode) mode.style.display = 'flex';
+  grid.innerHTML = bulkFiles.map(function(f, i) {
+    var thumb = f.dataUrl
+      ? '<img src="' + f.dataUrl + '" alt="' + escHtml(f.name) + '">'
+      : '<div class="bulk-pdf-thumb">&#128196;<small>PDF</small></div>';
+    return '<div class="bulk-file-item">'
+      + thumb
+      + '<div class="bulk-file-label" title="' + escHtml(f.name) + '">' + escHtml(f.name) + '</div>'
+      + '<button class="bulk-rm" onclick="removeBulkFile(' + i + ')">&times;</button>'
+      + '</div>';
+  }).join('');
+  if (lbl) lbl.textContent = 'Identify & Verify All ' + bulkFiles.length + ' File' + (bulkFiles.length !== 1 ? 's' : '');
+  if (btn) btn.style.display = 'flex';
+}
+
+/* -- Main pipeline ---------------------------------------------------------- */
+/* -- Dispatcher: pick mode then run ----------------------------------------- */
+function startBulkAnalysis() {
+  if (!bulkFiles.length) return;
+  var sel = document.querySelector('input[name="bulkMode"]:checked');
+  var mode = sel ? sel.value : 'once';
+  if (mode === 'live') {
+    runBulkPipelineLive();
+  } else {
+    runBulkPipeline();
+  }
+}
+
+/* -- All-at-once mode: single request, full report at the end --------------- */
+async function runBulkPipeline() {
+  if (!bulkFiles.length) return;
+
+  // One request: the server identifies each file, then verifies each document
+  // one by one, and returns the complete report at the end.
+  showBulkPhase('classify');
+  var cfill = document.getElementById('bulkClassifyFill');
+  if (cfill) { cfill.style.transition = 'width 120s linear'; cfill.style.width = '93%'; }
+
+  var fd = new FormData();
+  bulkFiles.forEach(function(e) { fd.append('files[]', e.file); });
+
+  try {
+    var res  = await fetch('/api/bulk-verify', { method: 'POST', body: fd });
+    var data = await res.json();
+
+    // Hard failure only if we got nothing back to show.
+    if (!data.classifications && !data.results) {
+      showBulkPhase('upload');
+      alert('Verification failed: ' + (data.error || 'Unknown error'));
+      return;
+    }
+
+    bulkClasses     = data.classifications || [];
+    bulkResultsData = data.results || {};
+    bulkTasks       = buildVerifyTasks(bulkClasses);
+
+    showBulkPhase('verify');
+    renderBulkFinalReport();
+    if (data.rate_limited) showBulkRateLimit(data.error);
+
+  } catch (err) {
+    showBulkPhase('upload');
+    alert('Cannot reach server. Make sure the Flask server is running.');
+  }
+}
+
+/* -- Rate-limit banner above the report ------------------------------------- */
+function showBulkRateLimit(msg) {
+  var holder = document.getElementById('bulkUnclassified');
+  if (!holder) return;
+  var banner = '<div class="error-box" style="margin-bottom:12px;font-size:12.5px;">'
+    + '<i class="ti ti-alert-triangle" style="font-size:14px;vertical-align:-2px;"></i> '
+    + '<strong>Stopped early — OpenRouter rate limit reached.</strong><br>'
+    + escHtml(msg || 'Daily token quota exhausted.')
+    + ' Documents below without a result were not checked yet.'
+    + '</div>';
+  holder.innerHTML = banner + holder.innerHTML;
+}
+
+/* -- Render the complete report at once (all cards final) ------------------- */
+function renderBulkFinalReport() {
+  var pcard = document.getElementById('bulkVerifyProgressCard');
+  if (pcard) pcard.style.display = 'none';
+
+  var html = '';
+  DOCS.forEach(function(doc) {
+    if (doc._section) {
+      html += '<div class="section-label">' + escHtml(doc._section) + '</div>';
+      return;
+    }
+    var cs      = bulkGetCardStatus(doc.id);
+    var task    = bulkTasks.find(function(t) { return t.slotId === doc.id; });
+    var matched = task ? task.files : [];
+    html += renderSingleBulkCard(doc, cs, bulkResultsData[doc.id] || null, matched);
+  });
+  document.getElementById('bulkDocGrid').innerHTML = html;
+
+  renderBulkSummary();
+  renderBulkUnclassified();
+}
+
+/* -- Live mode: classify, then verify each doc one by one with live updates -- */
+async function runBulkPipelineLive() {
+  if (!bulkFiles.length) return;
+
+  // Step 1: identify all files (server classifies sequentially)
+  showBulkPhase('classify');
+  var cfill = document.getElementById('bulkClassifyFill');
+  if (cfill) { cfill.style.transition = 'width 30s linear'; cfill.style.width = '85%'; }
+
+  var fd = new FormData();
+  bulkFiles.forEach(function(e) { fd.append('files[]', e.file); });
+
+  try {
+    var res  = await fetch('/api/bulk-classify', { method: 'POST', body: fd });
+    var data = await res.json();
+
+    if (!res.ok || data.error) {
+      showBulkPhase('upload');
+      alert('Could not identify documents: ' + (data.error || 'Unknown error'));
+      return;
+    }
+
+    bulkClasses     = data.classifications || [];
+    bulkTasks       = buildVerifyTasks(bulkClasses);
+    bulkResultsData = {};
+
+    // Step 2: show grid with all cards Queued / Not Found + the progress bar
+    showBulkPhase('verify');
+    var pcard = document.getElementById('bulkVerifyProgressCard');
+    if (pcard) pcard.style.display = '';
+    renderBulkResultsInitial();
+    renderBulkSummary();
+
+    var total = bulkTasks.length;
+    updateBulkVerifyProgress(0, total, '');
+
+    // Step 3: verify each document one at a time, updating its card live
+    for (var i = 0; i < total; i++) {
+      var task = bulkTasks[i];
+      updateBulkVerifyProgress(i, total, task.label);
+      setBulkCardAnalyzing(task.slotId);
+
+      try {
+        var vfd = new FormData();
+        vfd.append('doc_type', task.promptType);
+        task.files.forEach(function(fe) { vfd.append('files[]', fe.file); });
+
+        var vres  = await fetch('/api/verify', { method: 'POST', body: vfd });
+        var vdata = await vres.json();
+
+        bulkResultsData[task.slotId] = vdata.result
+          ? vdata.result
+          : { error: vdata.error || 'Verification failed', overall_valid: false, summary: vdata.error || 'Verification failed' };
+      } catch (err) {
+        bulkResultsData[task.slotId] = { error: 'Network error', overall_valid: false, summary: 'Network error' };
+      }
+
+      updateBulkCard(task.slotId);
+      renderBulkSummary();
+    }
+
+    updateBulkVerifyProgress(total, total, '');
+    renderBulkUnclassified();
+
+  } catch (err) {
+    showBulkPhase('upload');
+    alert('Cannot reach server. Make sure the Flask server is running.');
+  }
+}
+
+/* -- Build verify task list from classifications ----------------------------- */
+function buildVerifyTasks(classifications) {
+  var groups = {};
+  classifications.forEach(function(c) {
+    if (c.doc_type !== 'unknown') {
+      if (!groups[c.doc_type]) groups[c.doc_type] = [];
+      var fe = bulkFiles.find(function(f) { return f.name === c.name; });
+      if (fe) groups[c.doc_type].push(fe);
+    }
+  });
+
+  var DUAL = {
+    'reference_letter':       ['reference_letter',       'reference_letter_2'],
+    'employment_verification': ['employment_verification', 'employment_verification_2'],
+  };
+
+  var tasks = [];
+  Object.keys(groups).forEach(function(dt) {
+    var files = groups[dt];
+    if (DUAL[dt]) {
+      files.forEach(function(fe, i) {
+        if (i < DUAL[dt].length) {
+          var slotId = DUAL[dt][i];
+          var doc = REAL_DOCS.find(function(d) { return d.id === slotId; });
+          tasks.push({ slotId: slotId, promptType: dt, files: [fe], label: doc ? doc.label : slotId });
+        }
+      });
+    } else {
+      var doc = REAL_DOCS.find(function(d) { return d.id === dt; });
+      tasks.push({ slotId: dt, promptType: dt, files: files, label: doc ? doc.label : dt });
+    }
+  });
+  return tasks;
+}
+
+/* -- Verify progress bar ---------------------------------------------------- */
+function updateBulkVerifyProgress(done, total, currentLabel) {
+  var pct   = total > 0 ? Math.round((done / total) * 100) : 0;
+  var fill  = document.getElementById('bulkVerifyFill');
+  var pctEl = document.getElementById('bulkVerifyPct');
+  var lblEl = document.getElementById('bulkVerifyLabel');
+  if (fill)  fill.style.width = pct + '%';
+  if (pctEl) { pctEl.textContent = pct + '%'; pctEl.style.color = done >= total ? 'var(--green-dk)' : 'var(--text2)'; }
+  if (lblEl) {
+    if (done >= total && total > 0) {
+      lblEl.innerHTML = '<i class="ti ti-circle-check" style="color:var(--green-dk);font-size:14px;vertical-align:-2px;"></i> All documents verified';
+    } else if (currentLabel) {
+      lblEl.innerHTML = 'Verifying <strong>' + escHtml(currentLabel) + '</strong> &mdash; ' + done + ' of ' + total + ' done';
+    } else {
+      lblEl.textContent = 'Preparing\u2026';
+    }
+  }
+}
+
+/* -- Initial grid render (all cards Queued or Not Found) -------------------- */
+function renderBulkResultsInitial() {
+  var scheduledSlots = bulkTasks.map(function(t) { return t.slotId; });
+  var html = '';
+  DOCS.forEach(function(doc) {
+    if (doc._section) {
+      html += '<div class="section-label">' + escHtml(doc._section) + '</div>';
+      return;
+    }
+    var isScheduled = scheduledSlots.indexOf(doc.id) !== -1;
+    var task    = bulkTasks.find(function(t) { return t.slotId === doc.id; });
+    var matched = task ? task.files : [];
+    html += renderSingleBulkCard(doc, isScheduled ? 'pending' : 'missing', null, matched);
+  });
+  document.getElementById('bulkDocGrid').innerHTML = html;
+}
+
+/* -- Set a card to "Analyzing..." state ------------------------------------- */
+function setBulkCardAnalyzing(slotId) {
+  var el = document.getElementById('bulk-card-' + slotId);
+  if (!el) return;
+  var badge = el.querySelector('.badge');
+  if (badge) {
+    badge.className = 'badge badge-uploading';
+    badge.innerHTML = '<span class="spinner" style="width:8px;height:8px;border-width:1.5px;display:inline-block;vertical-align:middle;margin-right:3px;"></span>Analyzing\u2026';
+  }
+}
+
+/* -- Update a single card in-place when result arrives --------------------- */
+function updateBulkCard(slotId) {
+  var el  = document.getElementById('bulk-card-' + slotId);
+  var doc = REAL_DOCS.find(function(d) { return d.id === slotId; });
+  if (!el || !doc) return;
+  var result  = bulkResultsData[slotId];
+  var task    = bulkTasks.find(function(t) { return t.slotId === slotId; });
+  var matched = task ? task.files : [];
+  var cs      = bulkGetCardStatus(slotId);
+  var tmp = document.createElement('div');
+  tmp.innerHTML = renderSingleBulkCard(doc, cs, result, matched);
+  el.parentNode.replaceChild(tmp.firstElementChild, el);
+}
+
+/* -- Render one doc card (shared by initial + update) ----------------------- */
+function renderSingleBulkCard(doc, cs, result, matched) {
+  var STATUS_LABEL = {
+    approved: 'Approved', partial: 'Needs Review', rejected: 'Issues Found',
+    error: 'Error', missing: 'Not Found', pending: 'Queued'
+  };
+
+  var fileTag = (matched && matched.length)
+    ? '<span class="file-tag" style="margin-bottom:8px;"><i class="ti ti-paperclip" style="font-size:10px;"></i> '
+      + escHtml(matched.map(function(f) { return f.name; }).join(', ')) + '</span>'
+    : '';
+
+  var rows = doc.checks.map(function(c) {
+    var passed = (cs === 'missing' || cs === 'pending') ? null : getPassed(result, c);
+    var iconClass  = passed === null ? 'ti-circle-dashed' : (passed ? 'ti-circle-check' : 'ti-circle-x');
+    var iconColor  = passed === null ? 'var(--text3)'     : (passed ? 'var(--green-dk)' : 'var(--red-dk)');
+    var labelColor = passed === null ? 'var(--text3)'     : 'var(--text)';
+    var extra = '';
+    if (passed !== null && result) {
+      var raw = result[c.key];
+      if (typeof raw === 'object' && raw !== null && raw.value !== undefined) {
+        extra = ' <span style="color:var(--text3);font-size:11px;">(' + raw.value + ')</span>';
+      } else if (typeof raw === 'string' && raw && raw !== 'true' && raw !== 'false') {
+        extra = ' <span style="color:var(--text3);font-size:11px;">' + escHtml(raw) + '</span>';
+      }
+    }
+    return '<div class="check-row">'
+      + '<i class="ti ' + iconClass + '" style="color:' + iconColor + ';font-size:14px;margin-top:2px;flex-shrink:0;"></i>'
+      + '<span class="check-label" style="color:' + labelColor + ';">' + escHtml(c.label) + extra + '</span>'
+      + '</div>';
+  }).join('');
+
+  var errorBox = (result && result.error)
+    ? '<div class="error-box"><i class="ti ti-alert-circle" style="font-size:12px;vertical-align:-2px;"></i> ' + escHtml(result.error) + '</div>'
+    : '';
+  var summary  = (result && result.summary && !result.error)
+    ? '<div class="summary-note">' + escHtml(result.summary) + '</div>'
+    : (cs === 'missing' ? '<div class="summary-note" style="color:var(--text3);">Not found in uploaded files.</div>' : '');
+
+  var extraBadge = doc.badge === 'optional'
+    ? '<span class="badge-optional">Optional</span>'
+    : (doc.badge === 'conditional' ? '<span class="badge-conditional">Conditional</span>' : '');
+
+  var cardCls  = (cs === 'missing' || cs === 'pending') ? '' : cs;
+  var badgeCls = (cs === 'missing' || cs === 'pending') ? 'pending' : cs;
+  var badgeTxt = STATUS_LABEL[cs] || 'Pending';
+
+  return '<div class="doc-card ' + cardCls + '" id="bulk-card-' + doc.id + '">'
+    + '<div class="doc-header">'
+    + '<div class="doc-icon"><i class="ti ' + doc.icon + '"></i></div>'
+    + '<div class="doc-meta">'
+    + '<div class="doc-name-row">'
+    + '<span class="doc-name">' + escHtml(doc.label) + '</span>'
+    + '<span class="badge badge-' + badgeCls + '">' + badgeTxt + '</span>'
+    + extraBadge + '</div>'
+    + '<div class="doc-desc">' + escHtml(doc.desc) + '</div>'
+    + '</div></div>'
+    + '<div class="doc-body"><div class="doc-body-inner">'
+    + fileTag + rows + errorBox + summary
+    + '</div></div></div>';
+}
+
+/* -- Card status from accumulated results ----------------------------------- */
+function bulkGetCardStatus(id) {
+  var doc    = REAL_DOCS.find(function(d) { return d.id === id; });
+  var result = bulkResultsData[id];
+  if (!doc) return 'missing';
+  var isScheduled = bulkTasks.some(function(t) { return t.slotId === id; });
+  if (!result) return isScheduled ? 'pending' : 'missing';
+  if (result.error) return 'error';
+  var failed = doc.checks.filter(function(c) { return getPassed(result, c) === false; }).length;
+  var passed = doc.checks.filter(function(c) { return getPassed(result, c) === true;  }).length;
+  if (failed === 0 && passed === doc.checks.length) return 'approved';
+  if (failed > 0 && passed > 0) return 'partial';
+  if (failed > 0) return 'rejected';
+  return 'partial';
+}
+
+/* -- Summary card ----------------------------------------------------------- */
+function renderBulkSummary() {
+  var mandatory = REAL_DOCS.filter(function(d) { return d.badge !== 'optional' && d.badge !== 'conditional'; });
+  var approved  = mandatory.filter(function(d) { return bulkGetCardStatus(d.id) === 'approved'; }).length;
+  var total     = mandatory.length;
+  var pct       = Math.round((approved / total) * 100);
+  var allOk     = approved === total;
+  var el = document.getElementById('bulkSummaryCard');
+  if (!el) return;
+  el.innerHTML =
+    '<div style="flex:1">'
+    + '<div style="display:flex;align-items:baseline;gap:6px;margin-bottom:4px;">'
+    + '<span class="bulk-sum-big" style="color:' + (allOk ? 'var(--green-dk)' : 'var(--text)') + '">' + approved + '</span>'
+    + '<span style="font-size:18px;color:var(--text3)"> / ' + total + '</span>'
+    + '</div>'
+    + '<div class="bulk-sum-sub">Required documents verified</div>'
+    + '</div>'
+    + '<div style="text-align:right;">'
+    + '<div style="font-size:24px;font-weight:700;color:' + (allOk ? 'var(--green-dk)' : 'var(--text2)') + '">' + pct + '%</div>'
+    + '<div style="font-size:11px;color:var(--text3);margin-top:2px;">' + (allOk ? '&#10003; Staff cleared' : 'Incomplete') + '</div>'
+    + '</div>';
+}
+
+/* -- Unidentified files note ------------------------------------------------ */
+function renderBulkUnclassified() {
+  var unclassified = bulkClasses.filter(function(c) { return c.doc_type === 'unknown'; });
+  var el = document.getElementById('bulkUnclassified');
+  if (!el) return;
+  el.innerHTML = unclassified.length
+    ? '<div class="info-box" style="margin-top:12px;">'
+      + '<p><i class="ti ti-question-mark"></i> Could not identify ('
+      + unclassified.length + ' file' + (unclassified.length !== 1 ? 's' : '') + ')</p>'
+      + '<ul>' + unclassified.map(function(f) { return '<li>' + escHtml(f.name) + '</li>'; }).join('') + '</ul>'
+      + '</div>'
+    : '';
+}
+
+/* -- Reset ------------------------------------------------------------------ */
+function resetBulk() {
+  if (Object.keys(bulkResultsData).length && !confirm('Clear results and upload again?')) return;
+  bulkFiles       = [];
+  bulkClasses     = [];
+  bulkResultsData = {};
+  bulkTasks       = [];
+  showBulkPhase('upload');
+  var grid = document.getElementById('bulkFileGrid');
+  if (grid) grid.innerHTML = '';
+  var btn = document.getElementById('analyzeBtn');
+  if (btn) btn.style.display = 'none';
+  var mode = document.getElementById('bulkModeSelector');
+  if (mode) mode.style.display = 'none';
+  var bgrid = document.getElementById('bulkDocGrid');
+  if (bgrid) bgrid.innerHTML = '';
+  var pcard = document.getElementById('bulkVerifyProgressCard');
+  if (pcard) pcard.style.display = '';
+}
+
+</script>
+</body>
+</html>
+

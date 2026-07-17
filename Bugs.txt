@@ -1,0 +1,12 @@
+Proof of identity should be ifront and back both needed
+
+Registry status: Clear Unknown   not required in registry Check
+
+HHA/PCA certificate = Name , Either Home health AId (HHA) or Personal care AI(PCA) it can be both okay 
+Orientation Documents = Care giver Name , signature , date and instructor signature
+I-9 = Section 2 not required onlly employ nam e and signature required
+
+DOH-102 = First name last name applicant signature 
+W-4 = Name and Signature 
+HHA/PCA application : check date , name and signature 
+if QF is negative it good to go and if possitive flag

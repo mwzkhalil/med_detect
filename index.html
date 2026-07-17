@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nursing Staff Document Verifier</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.9.0/dist/tabler-icons.min.css" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #ffffff;
+      --bg2: #f7f7f5;
+      --bg3: #f0f0ec;
+      --text: #1a1a18;
+      --text2: #5a5a56;
+      --text3: #9a9a94;
+      --border: rgba(0,0,0,0.12);
+      --border2: rgba(0,0,0,0.22);
+      --radius: 8px;
+      --radius-lg: 12px;
+      --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1e1e1c;
+        --bg2: #272725;
+        --bg3: #2e2e2c;
+        --text: #f0f0ec;
+        --text2: #a0a09a;
+        --text3: #606058;
+        --border: rgba(255,255,255,0.10);
+        --border2: rgba(255,255,255,0.20);
+      }
+    }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg3);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 0;
+    }
+
+    .topbar {
+      background: var(--bg);
+      border-bottom: 0.5px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .topbar-title { font-size: 16px; font-weight: 500; }
+    .topbar-sub { font-size: 12px; color: var(--text2); margin-top: 1px; }
+
+    .container { max-width: 860px; margin: 0 auto; padding: 24px 16px 48px; }
+
+    .settings-panel {
+      background: var(--bg);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      margin-bottom: 20px;
+      display: none;
+    }
+
+    .settings-panel.open { display: block; }
+
+    .settings-panel label { font-size: 12px; color: var(--text2); display: block; margin-bottom: 4px; }
+    .settings-panel input {
+      width: 100%;
+      font-family: var(--font);
+      font-size: 13px;
+      padding: 8px 10px;
+      border: 0.5px solid var(--border2);
+      border-radius: var(--radius);
+      background: var(--bg2);
+      color: var(--text);
+      outline: none;
+      margin-bottom: 10px;
+    }
+    .settings-panel input:focus { border-color: #378ADD; box-shadow: 0 0 0 2px rgba(55,138,221,0.15); }
+
+    .progress-card {
+      background: var(--bg);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      margin-bottom: 20px;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-size: 13px;
+    }
+
+    .progress-track {
+      height: 6px;
+      background: var(--bg3);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: #378ADD;
+      border-radius: 99px;
+      transition: width 0.4s ease, background 0.3s;
+      width: 0%;
+    }
+
+    .all-clear {
+      display: none;
+      margin-top: 10px;
+      font-size: 13px;
+      color: #3B6D11;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .all-clear.show { display: flex; }
+
+    .doc-grid { display: grid; gap: 12px; }
+
+    .doc-card {
+      background: var(--bg);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      transition: border-color 0.25s;
+    }
+
+    .doc-card.approved { border-color: #639922; }
+    .doc-card.rejected { border-color: #E24B4A; }
+    .doc-card.partial  { border-color: #EF9F27; }
+
+    .doc-header {
+      padding: 12px 16px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      border-bottom: 0.5px solid var(--border);
+    }
+
+    .doc-meta { flex: 1; min-width: 0; }
+    .doc-name-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .doc-name { font-size: 14px; font-weight: 500; }
+    .doc-desc { font-size: 12px; color: var(--text2); margin-top: 2px; }
+    .doc-validity { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+    .badge {
+      font-size: 11px;
+      font-weight: 500;
+      padding: 2px 10px;
+      border-radius: 20px;
+      white-space: nowrap;
+      border: 0.5px solid transparent;
+    }
+
+    .badge-pending  { background: var(--bg2); color: var(--text2); border-color: var(--border); }
+    .badge-uploading{ background: #EAF3DE; color: #3B6D11; border-color: #97C459; }
+    .badge-approved { background: #EAF3DE; color: #3B6D11; border-color: #639922; }
+    .badge-partial  { background: #FAEEDA; color: #854F0B; border-color: #EF9F27; }
+    .badge-rejected { background: #FCEBEB; color: #A32D2D; border-color: #E24B4A; }
+    .badge-error    { background: #FCEBEB; color: #A32D2D; border-color: #E24B4A; }
+
+    .upload-btn {
+      flex-shrink: 0;
+      padding: 6px 14px;
+      font-size: 12px;
+      font-family: var(--font);
+      border: 0.5px solid var(--border2);
+      border-radius: var(--radius);
+      background: var(--bg);
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s;
+    }
+
+    .upload-btn:hover { background: var(--bg2); }
+    .upload-btn:disabled { opacity: 0.5; cursor: wait; }
+
+    .doc-body { padding: 10px 16px; }
+
+    .check-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 4px 0;
+    }
+
+    .check-row i { font-size: 15px; margin-top: 2px; flex-shrink: 0; }
+    .check-label { font-size: 13px; line-height: 1.5; }
+
+    .icon-pending   { color: var(--text3); }
+    .icon-pass      { color: #3B6D11; }
+    .icon-fail      { color: #A32D2D; }
+
+    .file-tag {
+      font-size: 11px;
+      color: var(--text2);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin-bottom: 8px;
+    }
+
+    .error-box {
+      font-size: 12px;
+      color: #A32D2D;
+      background: #FCEBEB;
+      border-radius: 6px;
+      padding: 6px 10px;
+      margin-top: 8px;
+    }
+
+    .summary-note {
+      font-size: 12px;
+      color: var(--text2);
+      font-style: italic;
+      border-top: 0.5px solid var(--border);
+      padding-top: 8px;
+      margin-top: 8px;
+    }
+
+    .info-box {
+      background: var(--bg);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      margin-top: 24px;
+    }
+
+    .info-box p { font-size: 12px; font-weight: 500; margin-bottom: 6px; }
+    .info-box ul { padding-left: 16px; font-size: 12px; color: var(--text2); line-height: 1.9; }
+
+    btn-settings {
+      background: var(--bg);
+      border: 0.5px solid var(--border2);
+      border-radius: var(--radius);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 12px;
+      padding: 6px 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .spinner {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border: 2px solid #97C459;
+      border-top-color: transparent;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+<div class="topbar">
+  <div>
+    <div class="topbar-title">📋 Document Verifier</div>
+    <div class="topbar-sub">Nursing &amp; Medical Staff Onboarding · Powered by Gemini</div>
+  </div>
+  <button class="upload-btn" onclick="toggleSettings()" style="font-size:13px;">
+    <i class="ti ti-settings"></i> Settings
+  </button>
+</div>
+
+<div class="container">
+
+  <div class="settings-panel" id="settingsPanel">
+    <p style="font-size:13px;font-weight:500;margin-bottom:12px;">Backend configuration</p>
+    <label>Backend URL (Python server)</label>
+    <input type="text" id="backendUrl" value="http://localhost:5000" placeholder="http://localhost:5000" />
+    <label>Gemini API Key <span style="color:var(--text3);">(or set GEMINI_API_KEY on server)</span></label>
+    <input type="password" id="apiKey" placeholder="AIza..." />
+  </div>
+
+  <div class="progress-card">
+    <div class="progress-meta">
+      <span style="color:var(--text2);"><strong id="approvedCount" style="color:var(--text);">0</strong> of <span id="totalCount">9</span> documents verified</span>
+      <span id="pctLabel" style="font-weight:500;">0%</span>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+    <div class="all-clear" id="allClear">
+      <i class="ti ti-circle-check"></i> All documents verified — staff member is cleared for onboarding.
+    </div>
+  </div>
+
+  <div class="doc-grid" id="docGrid"></div>
+
+  <div class="info-box">
+    <p><i class="ti ti-info-circle" style="vertical-align:-2px;font-size:14px;"></i> Additional required documents (manual review)</p>
+    <ul>
+      <li>2 References + 2 Employment Verifications</li>
+      <li>Initial Paraprofessional Competency, HHA/PCA Application, W-4 — all must be signed</li>
+      <li>DOH 102 (wet signed)</li>
+      <li>Direct Deposit Form / VOID Check (non-mandatory)</li>
+      <li>If SS Card says "VALID FOR WORK ONLY WITH DHS AUTHORIZATION" → Employment Authorization (front + back) required</li>
+      <li>US Passport holder → back of SS card &amp; signature not required</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+const DOCS = [
+  {
+    id: "physical_exam",
+    label: "Physical Examination Report",
+    desc: "Annual Employee Physical Health Statement",
+    validity: "Valid for 1 year",
+    checks: [
+      { key: "tb_questionnaire",     label: "TB Screening Questionnaire",               type: "found" },
+      { key: "habituation_statement",label: "Habituation Statement (Free of Habituation)", type: "found" },
+      { key: "physician_signature",  label: "Physician Signature",                       type: "found" },
+      { key: "sign_stamp_date",      label: "Sign, Stamp & Date (within 1 year)",        type: "found" },
+    ]
+  },
+  {
+    id: "quantiferon_tb",
+    label: "QuantiFERON TB",
+    desc: "TB blood test result",
+    validity: "Negative = 1 yr  ·  Positive + Chest X-Ray = 10 yrs",
+    checks: [
+      { key: "result",        label: "Test result present",               type: "fn", fn: v => v !== "Unknown" && v !== null },
+      { key: "within_one_year", label: "Negative result within 1 year",  type: "bool" },
+      { key: "overall_valid", label: "Overall TB clearance valid",        type: "bool" },
+    ]
+  },
+  {
+    id: "mmr",
+    label: "MMR Immunity",
+    desc: "Measles, Mumps, Rubella immunity titer",
+    validity: "Valid for 10 years",
+    checks: [
+      { key: "rubella",        label: "Rubella >0.99 (Immune)",         type: "fn", fn: v => v?.passed === true },
+      { key: "measles_rubeola",label: "Measles / Rubeola >16.4 (Immune)", type: "fn", fn: v => v?.passed === true },
+      { key: "mumps",          label: "Mumps >11.5 (Immune)",           type: "fn", fn: v => v?.passed === true },
+      { key: "within_ten_years", label: "Test within 10 years",         type: "bool" },
+    ]
+  },
+  {
+    id: "sure_registry",
+    label: "Sure Registry Check",
+    desc: "Background registry clearance",
+    validity: "Current status required",
+    checks: [
+      { key: "is_sure_registry", label: "Sure Registry document", type: "bool" },
+      { key: "status",           label: "Status: Clear",          type: "fn", fn: v => v === "Clear" },
+    ]
+  },
+  {
+    id: "proof_of_identity",
+    label: "Proof of Identity",
+    desc: "Government-issued photo ID (not expired)",
+    validity: "Must not be expired",
+    checks: [
+      { key: "is_government_issued", label: "Government-issued ID", type: "bool" },
+      { key: "is_expired",           label: "Not expired",          type: "invert" },
+    ]
+  },
+  {
+    id: "social_security",
+    label: "Social Security Card",
+    desc: "Front + Back / Signed",
+    validity: "Must be signed if no List B doc",
+    checks: [
+      { key: "front_present",              label: "Front side present",                  type: "bool" },
+      { key: "signed",                     label: "Card is signed",                      type: "bool" },
+      { key: "dhs_authorization_required", label: "No DHS auth restriction (or resolved)", type: "invert" },
+    ]
+  },
+  {
+    id: "hha_pca_certificate",
+    label: "HHA / PCA Certificate",
+    desc: "Certificate or Registry number",
+    validity: "Must include certificate/registry number",
+    checks: [
+      { key: "overall_valid",      label: "Valid HHA/PCA document",          type: "bool" },
+      { key: "certificate_number", label: "Certificate/Registry number",     type: "fn", fn: v => !!v && v !== "null" },
+    ]
+  },
+  {
+    id: "orientation",
+    label: "Orientation",
+    desc: "Must be signed",
+    validity: "Employee signature required",
+    checks: [
+      { key: "is_orientation_doc", label: "Orientation document", type: "bool" },
+      { key: "employee_signed",    label: "Employee signed",      type: "bool" },
+    ]
+  },
+  {
+    id: "i9",
+    label: "I-9 Form",
+    desc: "Employment Eligibility Verification",
+    validity: "All sections must be signed",
+    checks: [
+      { key: "is_i9_form",      label: "I-9 form",                    type: "bool" },
+      { key: "section1_signed", label: "Section 1 signed (Employee)", type: "bool" },
+      { key: "section2_signed", label: "Section 2 signed (Employer)", type: "bool" },
+    ]
+  }
+];
+
+const state = {};
+DOCS.forEach(d => { state[d.id] = { status: "pending" }; });
+
+function getPassed(result, check) {
+  if (!result) return null;
+  const v = result[check.key];
+  if (v === undefined || v === null) return null;
+  if (check.type === "fn")     return check.fn(v);
+  if (check.type === "invert") return v === false;
+  if (check.type === "found")  return typeof v === "object" ? (v.found === true) : !!v;
+  if (check.type === "bool")   return v === true;
+  return null;
+}
+
+function cardStatus(id) {
+  const s = state[id];
+  if (s.status === "pending")   return "pending";
+  if (s.status === "uploading") return "uploading";
+  if (s.status === "error")     return "error";
+  const doc = DOCS.find(d => d.id === id);
+  const failed  = doc.checks.filter(c => getPassed(s.result, c) === false).length;
+  const passed  = doc.checks.filter(c => getPassed(s.result, c) === true).length;
+  if (failed > 0) return passed > 0 ? "partial" : "rejected";
+  if (passed === doc.checks.length) return "approved";
+  return "partial";
+}
+
+function badgeLabelMap(cs) {
+  return { pending:"Pending", uploading:"Analyzing…", approved:"Approved", partial:"Needs Review", rejected:"Issues Found", error:"Error" }[cs] || "Pending";
+}
+
+function renderGrid() {
+  document.getElementById("docGrid").innerHTML = DOCS.map(doc => {
+    const s = state[doc.id];
+    const cs = cardStatus(doc.id);
+
+    const checks = doc.checks.map(c => {
+      const passed = s.status === "pending" ? null : getPassed(s.result, c);
+      let iconClass, iconColor;
+      if (passed === null)  { iconClass = "ti-circle-dashed"; iconColor = "var(--text3)"; }
+      else if (passed)      { iconClass = "ti-circle-check";  iconColor = "#3B6D11"; }
+      else                  { iconClass = "ti-circle-x";      iconColor = "#A32D2D"; }
+      const textColor = passed === null ? "var(--text3)" : "var(--text)";
+      return `<div class="check-row">
+        <i class="ti ${iconClass}" style="color:${iconColor};font-size:15px;margin-top:2px;flex-shrink:0;"></i>
+        <span class="check-label" style="color:${textColor};">${c.label}</span>
+      </div>`;
+    }).join("");
+
+    const fileTag = s.filename ? `<div class="file-tag"><i class="ti ti-file" style="font-size:12px;"></i>${escHtml(s.filename)}</div>` : "";
+    const errBox  = s.error ? `<div class="error-box">${escHtml(s.error)}</div>` : "";
+    const summary = s.result?.summary && !s.error ? `<div class="summary-note">${escHtml(s.result.summary)}</div>` : "";
+    const spinnerOrIcon = s.status === "uploading" ? `<span class="spinner"></span>` : `<i class="ti ti-upload" style="font-size:13px;"></i>`;
+
+    return `<div class="doc-card ${cs}" id="card-${doc.id}">
+      <div class="doc-header">
+        <div class="doc-meta">
+          <div class="doc-name-row">
+            <span class="doc-name">${doc.label}</span>
+            <span class="badge badge-${cs}">${badgeLabelMap(cs)}</span>
+          </div>
+          <div class="doc-desc">${doc.desc}</div>
+          <div class="doc-validity">${doc.validity}</div>
+        </div>
+        <button class="upload-btn" onclick="triggerUpload('${doc.id}')" ${s.status==="uploading"?"disabled":""}>
+          ${spinnerOrIcon} ${s.filename ? "Replace" : "Upload"}
+        </button>
+        <input type="file" id="file-${doc.id}" accept=".png,.jpg,.jpeg,.pdf" style="display:none;" onchange="handleFile('${doc.id}',this)" />
+      </div>
+      <div class="doc-body">
+        ${fileTag}${checks}${errBox}${summary}
+      </div>
+    </div>`;
+  }).join("");
+
+  updateProgress();
+}
+
+function updateProgress() {
+  const total = DOCS.length;
+  const approved = DOCS.filter(doc => {
+    const s = state[doc.id];
+    if (!s.result) return false;
+    return doc.checks.every(c => getPassed(s.result, c) !== false);
+  }).length;
+  const pct = Math.round((approved / total) * 100);
+
+  document.getElementById("approvedCount").textContent = approved;
+  document.getElementById("totalCount").textContent = total;
+  document.getElementById("pctLabel").textContent = pct + "%";
+  document.getElementById("pctLabel").style.color = pct === 100 ? "#3B6D11" : "var(--text2)";
+
+  const fill = document.getElementById("progressFill");
+  fill.style.width = pct + "%";
+  fill.style.background = pct === 100 ? "#639922" : "#378ADD";
+
+  const allClear = document.getElementById("allClear");
+  allClear.classList.toggle("show", pct === 100);
+}
+
+function toggleSettings() {
+  document.getElementById("settingsPanel").classList.toggle("open");
+}
+
+function triggerUpload(id) {
+  document.getElementById("file-" + id)?.click();
+}
+
+async function handleFile(id, input) {
+  const file = input.files[0];
+  if (!file) return;
+  const backendUrl = document.getElementById("backendUrl").value.trim() || "http://localhost:5000";
+  const apiKey     = document.getElementById("apiKey").value.trim();
+
+  state[id] = { status: "uploading", filename: file.name };
+  renderGrid();
+
+  const form = new FormData();
+  form.append("file", file);
+  form.append("doc_type", id);
+  if (apiKey) form.append("api_key", apiKey);
+
+  try {
+    const res  = await fetch(backendUrl + "/api/verify", { method: "POST", body: form });
+    const data = await res.json();
+    if (!res.ok || data.error) {
+      state[id] = { status: "error", filename: file.name, error: data.error || "Server error" };
+    } else {
+      state[id] = { status: "done", filename: file.name, result: data.result };
+    }
+  } catch (e) {
+    state[id] = {
+      status: "error", filename: file.name,
+      error: "Cannot reach backend at " + backendUrl + ". Make sure the Python server is running (python app.py)."
+    };
+  }
+  renderGrid();
+}
+
+function escHtml(s) {
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+
+renderGrid();
+</script>
+</body>
+</html>
